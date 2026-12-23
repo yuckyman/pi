@@ -85,6 +85,7 @@ import { SessionHeader } from "./session-header.tsx";
 import { type FrameParts, frameParts } from "./session-parts.ts";
 import { sessionSettingsPart } from "./session-settings.tsx";
 import { SessionThings, useSessionThings } from "./session-things.tsx";
+import { useRegisterShownSide } from "./shown-side.tsx";
 import { useShownThings } from "./shown-things.ts";
 
 /** Where the frame is drawn: in the coding app, or placed by another app, which gives it its header. */
@@ -221,6 +222,8 @@ const FrameBody = memo(function FrameBody({
 	readonly message: Extract<CodingRoute, { kind: "message" }> | undefined;
 }) {
 	const moves = useAreaMoves(route, parts.side, area);
+	// The rail's "Open in new pane" on a thing row opens in this area while it shows (`shown-side.tsx`).
+	useRegisterShownSide(moves.side);
 	const placed = useContext(FramePlace) === "placed";
 	// Showing the session is being here (`SessionPresence`), with or without a header to say who else is.
 	useHeld(SessionPresence, { session }, NO_READ);

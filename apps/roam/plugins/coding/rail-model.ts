@@ -28,6 +28,7 @@ import {
 	KeepOffIcon,
 	type KindGrouping,
 	type Links,
+	OpenInNewIcon,
 	type PreHold,
 	preHoldLocate,
 	type RegisteredApps,
@@ -219,6 +220,8 @@ export type RailInputs = {
 	readonly address: (href: string) => string;
 	/** The rows' menus over these inputs (`railMenusOf`). */
 	readonly menus: RailMenus;
+	/** Opens a thing in a pane of its own in the session area showing; `undefined` where none shows. */
+	readonly openInNewPane: ((thing: ThingId) => void) | undefined;
 };
 
 /** The rail's model (see the file's head). */
@@ -306,7 +309,7 @@ export type RailMenus = {
 /** What the menus are computed from: the part of the model's inputs a menu reads. */
 export type MenuInputs = Pick<
 	RailInputs,
-	"root" | "rows" | "actions" | "apps" | "appTitle" | "links" | "source" | "act"
+	"root" | "rows" | "actions" | "apps" | "appTitle" | "links" | "source" | "act" | "hasViews" | "openInNewPane"
 >;
 
 /** The rows' menus over `inputs` (see `RailMenus`). */
@@ -892,6 +895,7 @@ type BaseItems = { readonly items: readonly Slotted[]; readonly end: readonly Me
 const SLOT = {
 	pin: 2,
 	openIn: 10,
+	openInNewPane: 15,
 	new: 20,
 	rename: 30,
 	move: 40,
@@ -1013,6 +1017,23 @@ function thingItems(row: ThingRow, own: LevelFacts, inputs: MenuInputs): BaseIte
 	const { may } = own;
 	const here = row.from === null;
 	const items: Slotted[] = [settingsItem(inputs.links.href(targetOf(row), SETTINGS_FACE), "openSettings")];
+	// "Open in new pane": a thing with a view of its own, in a pane beside the conversation of the session showing.
+	const openInNewPane = inputs.openInNewPane;
+	if (openInNewPane !== undefined && inputs.hasViews(row.thingKind) && row.letIn && !row.hidden)
+		items.push({
+			order: SLOT.openInNewPane,
+			item: {
+				id: "pi.coding.open-in-new-pane",
+				title: m("openInNewPane"),
+				icon: OpenInNewIcon,
+				danger: false,
+				kind: "run",
+				run: () => {
+					openInNewPane(row.thing);
+					return Promise.resolve();
+				},
+			},
+		});
 	const rename = may.rename;
 	if (here && rename !== undefined)
 		items.push(renameItem(row, (name, ctx) => rename.renameThing({ thing: row.thing, name }, ctx)));

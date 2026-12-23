@@ -49,6 +49,7 @@ import { InboxCommand, RailInboxProvider } from "./rail-inbox.tsx";
 import { FocusTitle } from "./screen-title.tsx";
 import { RoutedSessionFrame } from "./session-frame.tsx";
 import { codingManage, useRailExit } from "./settings-route.tsx";
+import { ShownSideProvider, useShownSide } from "./shown-side.tsx";
 import { SplitScreen } from "./split-screen.tsx";
 import { Start, StartOpener } from "./start.tsx";
 
@@ -81,17 +82,19 @@ export function CodingAppView({ root, path, focus, route }: AppProps<CodingRoute
 	if (railRoot === undefined || main === null) return null;
 	// One rail per root: another root starts it afresh.
 	return (
-		<Frame
-			closeGlobal={main.closeGlobal}
-			closeInbox={main.closeInbox}
-			focus={focus}
-			key={railRoot}
-			path={path}
-			railRoot={railRoot}
-			route={route}
-		>
-			{main.content}
-		</Frame>
+		<ShownSideProvider>
+			<Frame
+				closeGlobal={main.closeGlobal}
+				closeInbox={main.closeInbox}
+				focus={focus}
+				key={railRoot}
+				path={path}
+				railRoot={railRoot}
+				route={route}
+			>
+				{main.content}
+			</Frame>
+		</ShownSideProvider>
 	);
 }
 
@@ -120,7 +123,9 @@ function Frame({
 	const [startPlace, setStartPlace] = useState<WorkspaceId>();
 	const [pins, setPins] = useState<ShownPins>();
 	const routedInbox = route.value.kind === "inbox";
-	const model = useRailModel(railRoot, path, routedInbox ? null : focus, startPlace, pins, drawer.close);
+	// The session area showing, for the rail's thing rows' "Open in new pane".
+	const side = useShownSide();
+	const model = useRailModel(railRoot, path, routedInbox ? null : focus, startPlace, pins, drawer.close, side);
 	const view = useMemo(() => <RailView model={model} />, [model]);
 	const compact = useMemo(() => <RailCompactTop model={model} />, [model]);
 	const rail = (

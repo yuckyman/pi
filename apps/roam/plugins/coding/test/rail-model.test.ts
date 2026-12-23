@@ -686,6 +686,34 @@ describe("the rail model's menus", () => {
 		assert.equal(show.kind === "ready" && itemIn(show, "pi.coding.hide").title.key, "show");
 	});
 
+	it("a thing row with a view of its own offers Open in new pane while a session area shows, and none without one", async () => {
+		const opened: ThingId[] = [];
+		const { fixture, model } = stateOf("content", { openInNewPane: (thing) => opened.push(thing) });
+		const [plan] = readyThings(model, fixture, RAIL.project).content;
+		assert.deepEqual(menuOf(model, fixture.levels, plan!), [
+			"pi.coding.open-in-new-pane",
+			"pi.coding.rename",
+			"pi.coding.move",
+			"pi.coding.settings",
+			"pi.coding.remove",
+		]);
+		const menu = menuAt(model, fixture.levels, plan!);
+		if (menu.kind !== "ready") assert.fail("menu not ready");
+		const item = itemIn(menu, "pi.coding.open-in-new-pane");
+		if (item.kind !== "run") assert.fail("Open in new pane runs");
+		assert.equal(item.title.key, "openInNewPane");
+		await item.run(context);
+		assert.deepEqual(opened, [RAIL.plan], "the row's thing, opened in the session area showing");
+		// No session area showing: not offered.
+		const quiet = stateOf("content");
+		const [quietPlan] = readyThings(quiet.model, quiet.fixture, RAIL.project).content;
+		assert.ok(!menuOf(quiet.model, quiet.fixture.levels, quietPlan!).includes("pi.coding.open-in-new-pane"));
+		// A thing whose kind has no view of its own (session defaults): not offered either.
+		const noView = stateOf("things", { openInNewPane: () => assert.fail("not called") });
+		const [defaults] = rowsIn(readyThings(noView.model, noView.fixture, RAIL.project).here);
+		assert.ok(!menuOf(noView.model, noView.fixture.levels, defaults!).includes("pi.coding.open-in-new-pane"));
+	});
+
 	it("no Move, Hide or Remove on a thing whose kind asks the reader a higher rung there (`places`)", () => {
 		const { fixture, model } = stateOf("unplacedRows");
 		const things = readyThings(model, fixture, RAIL.project);

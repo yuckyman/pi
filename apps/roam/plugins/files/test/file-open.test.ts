@@ -55,6 +55,19 @@ describe("a file mention's spot", () => {
 		assert.deepEqual(opened, [[FilesPane, { spot: { machine: M1, path: "/home/anna/notes" } }]]);
 	});
 
+	it("opens a file or a folder in a pane of its own from its newPane action, kept", () => {
+		const file = fileOpenAt({ machine: M1, path: "/home/anna/deploy.md" }, "deploy.md");
+		const folder = fileOpenAt({ machine: M1, path: "/home/anna/notes" }, "~/notes/");
+		const opened: unknown[][] = [];
+		const side = { area: "area", open: (...args: unknown[]) => opened.push(args) } as SessionSide;
+		if (file.kind === "side") file.newPane?.(side);
+		if (folder.kind === "side") folder.newPane?.(side);
+		assert.deepEqual(opened, [
+			[FilePane, { machine: M1, path: "/home/anna/deploy.md" }, { newPane: true }],
+			[FilesPane, { spot: { machine: M1, path: "/home/anna/notes" } }, { newPane: true }],
+		]);
+	});
+
 	it("is refused with dot or empty names, or a machine that isn't one plain segment: a click stays where it names", () => {
 		for (const path of ["/a/../b", "/a/./b", "/a//b", "/a/", "a/b", "/.."])
 			assert.notEqual(checkValue(FileSubject, { machine: M1, path }), undefined, `path ${path} refused`);

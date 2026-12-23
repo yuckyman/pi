@@ -120,7 +120,9 @@ export function paneOfView(view: AreaView): PaneId {
  * layout's `openPending`): in the place of that group's pending tab, whose view goes, active. A new tab is otherwise
  * active when `focus`, or when its group isn't `focusedGroup` (the one the person looks at keeps what it shows);
  * without `focus` the view is unseen until shown. Its piece is `view`'s. `placement` left out: `beside`; `tab` left
- * out: a new view kept, an open one as it was.
+ * out: a new view kept, an open one as it was. `newPane` (a person's "Open in new pane") places a new view in a pane
+ * of its own, split off right beside `focusedGroup` (beside the transcript's where that is not a group of the tree),
+ * whatever its placement.
  */
 export function openView(
 	grid: AreaGrid,
@@ -131,15 +133,36 @@ export function openView(
 		readonly placement?: SidePlacement;
 		readonly tab?: OpenTab;
 		readonly group?: PaneGroupId;
+		readonly newPane?: boolean;
 	},
 ): AreaGrid {
 	const pane = paneOfView(view);
 	const views = { ...grid.views, [pane]: view };
-	if (groupOf(grid.tree, pane) !== undefined) {
-		const shown = options.focus ? activatePane(grid.tree, pane) : grid.tree;
-		return { ...grid, views, tree: options.tab === "kept" ? keepPane(shown, pane) : shown };
+	const holding = groupOf(grid.tree, pane);
+	if (holding !== undefined) {
+		// "Open in new pane" on a view sharing its group takes it out into a pane of its own beside that group.
+		const tree =
+			options.newPane === true && holding.tabs.length > 1
+				? splitPane(grid.tree, pane, holding.paneGroup, "right")
+				: grid.tree;
+		const shown = options.focus ? activatePane(tree, pane) : tree;
+		const kept = options.tab === "kept" ? keepPane(shown, pane) : shown;
+		return {
+			...grid,
+			views,
+			tree: kept,
+			lastThing: options.newPane === true ? (groupOf(kept, pane)?.paneGroup ?? grid.lastThing) : grid.lastThing,
+		};
 	}
 	const unseen = options.focus ? grid.unseen : [...grid.unseen, pane];
+	if (options.newPane === true) {
+		const groups = groupsOf(grid.tree);
+		const from =
+			groups.find((group) => group.paneGroup === options.focusedGroup)?.paneGroup ??
+			groupOf(grid.tree, TRANSCRIPT)!.paneGroup;
+		const tree = besideGroup(grid.tree, pane, from);
+		return { ...grid, tree, views, unseen, lastThing: groupOf(tree, pane)?.paneGroup ?? grid.lastThing };
+	}
 	const picked = groupsOf(grid.tree).find((group) => group.paneGroup === options.group);
 	if (picked !== undefined) return openPicked({ ...grid, views, unseen }, pane, picked, options);
 	const into = groupFor(grid, view, options.placement);

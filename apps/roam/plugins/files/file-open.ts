@@ -28,9 +28,20 @@ import type { FileSubject } from "./file-mention.ts";
  * ends in a slash) the Files pane, any other the File pane's pending tab.
  */
 export function fileOpenAt({ machine, path }: FileSubject, label: string): OpenAt {
-	return label.endsWith("/")
-		? { kind: "side", show: (side) => side.open(FilesPane, { spot: { machine, path } }) }
-		: { kind: "side", show: (side) => side.open(FilePane, { machine, path }, PENDING) };
+	if (label.endsWith("/")) {
+		const value = { spot: { machine, path } };
+		return {
+			kind: "side",
+			show: (side) => side.open(FilesPane, value),
+			newPane: (side) => side.open(FilesPane, value, { newPane: true }),
+		};
+	}
+	const value = { machine, path };
+	return {
+		kind: "side",
+		show: (side) => side.open(FilePane, value, PENDING),
+		newPane: (side) => side.open(FilePane, value, { newPane: true }),
+	};
 }
 
 /** A file opens as the area's pending tab. */

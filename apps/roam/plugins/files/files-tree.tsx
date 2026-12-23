@@ -19,10 +19,12 @@ import { appendedPath, pathBelow, type WorkspaceId } from "@earendil-works/pi-ro
 import type { MachineId } from "@earendil-works/pi-roam/v1/environments";
 import { mentionPart } from "@earendil-works/pi-roam/v1/mentions";
 import {
+	ContextMenu,
 	FolderIcon,
 	LinkIcon,
 	Menu,
 	MoreHorizIcon,
+	OpenInNewIcon,
 	UploadFileIcon,
 	useAction,
 	useMessages,
@@ -76,6 +78,7 @@ export function FilesTree({
 	onExpanded,
 	onOpen,
 	onKeep,
+	onNewPane,
 }: {
 	readonly workspace: WorkspaceId;
 	readonly machine: MachineId;
@@ -88,6 +91,8 @@ export function FilesTree({
 	readonly onExpanded: (expanded: readonly string[]) => void;
 	readonly onOpen: (entry: FileEntry) => void;
 	readonly onKeep: (entry: FileEntry) => void;
+	/** Opens an entry in a pane of its own (its row's right-click menu). */
+	readonly onNewPane: (entry: FileEntry) => void;
 }) {
 	const { t } = useMessages(messages);
 	// The folder files are dragged over (`null`: none).
@@ -156,12 +161,13 @@ export function FilesTree({
 				onDragStart={drag}
 				onDrop={dropped}
 				onKeep={onKeep}
+				onNewPane={onNewPane}
 				onOpen={onOpen}
 				onUpload={onUpload}
 				over={over}
 			/>
 		),
-		[actions, dragging, drag, dropped, onOpen, onKeep, onUpload, over],
+		[actions, dragging, drag, dropped, onOpen, onKeep, onNewPane, onUpload, over],
 	);
 	const rootView = shown[0]?.view;
 	return (
@@ -292,6 +298,7 @@ function Row({
 	actions,
 	onOpen,
 	onKeep,
+	onNewPane,
 	onUpload,
 	onDragStart,
 	onDragOver,
@@ -303,6 +310,7 @@ function Row({
 	readonly actions: UploadActions | undefined;
 	readonly onOpen: (entry: FileEntry) => void;
 	readonly onKeep: (entry: FileEntry) => void;
+	readonly onNewPane: (entry: FileEntry) => void;
 	/** None: no folder menu (it holds "Upload here…" alone). */
 	readonly onUpload: ((folder: string) => void) | undefined;
 	/** Puts the entry's mention on a drag starting from its row. */
@@ -310,11 +318,13 @@ function Row({
 	readonly onDragOver: (folder: string) => (event: DragEvent) => void;
 	readonly onDrop: (folder: string) => (event: DragEvent) => void;
 }) {
+	const { t } = useMessages(messages);
+	const popup = usePopup();
 	switch (node.kind) {
 		case "entry": {
 			const { entry } = node;
-			if (entry.kind !== "directory")
-				return (
+			if (entry.kind !== "directory") {
+				const item = (
 					<FileTree.Item
 						data-files-entry={entry.name}
 						draggable
@@ -326,6 +336,25 @@ function Row({
 						<FileTree.ItemLabel>{entry.name}</FileTree.ItemLabel>
 					</FileTree.Item>
 				);
+				return (
+					<ContextMenu.Root popup={popup}>
+						<ContextMenu.Trigger render={item} />
+						<ContextMenu.Portal>
+							<ContextMenu.Positioner>
+								<ContextMenu.Popup data-files-context-menu="">
+									<ContextMenu.Item
+										data-files-open-new-pane=""
+										icon={<OpenInNewIcon />}
+										onClick={() => onNewPane(entry)}
+									>
+										{t("openInNewPane")}
+									</ContextMenu.Item>
+								</ContextMenu.Popup>
+							</ContextMenu.Positioner>
+						</ContextMenu.Portal>
+					</ContextMenu.Root>
+				);
+			}
 			return (
 				<FileTree.Item
 					className={styles.folderRow}

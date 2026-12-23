@@ -40,6 +40,8 @@ export const messages = filesPlugin.messages({
 		// The Files pane's menu item going back to where the conversation it shows works.
 		workingFolder: "Working folder",
 		downloadFile: (name: string) => `Download ${name}`,
+		/** A file row's right-click menu: opens the file in a pane of its own. */
+		openInNewPane: "Open in new pane",
 		/** The File pane's "…" menu at its foot, and its items. */
 		fileMenu: (name: string) => `More for ${name}`,
 		showInFiles: "Show in Files",

@@ -682,6 +682,7 @@ function fixture(state: State): RailFixture {
 		useThings: (workspace) => things[workspace] ?? LISTING,
 		useGrouping: () => FIXTURE_GROUPING,
 	};
+	const hasViews = (kind: KindName) => state.viewed?.includes(kind) === true;
 	const base = {
 		root: RAIL.pi,
 		// Pi opens with the coding app: the address names it with `?app=`.
@@ -692,6 +693,9 @@ function fixture(state: State): RailFixture {
 		links: { href: fixtureHref, open: record("open"), replace: record("open") },
 		source,
 		act,
+		hasViews,
+		// The rail's "Open in new pane": none without a session area showing.
+		openInNewPane: undefined,
 		// A Pi with no public base: a drag carries the page's own address.
 		address: (href: string) => new URL(href, location.href).href,
 	} satisfies Partial<RailInputs>;
@@ -704,7 +708,7 @@ function fixture(state: State): RailFixture {
 		mentionTypes: MENTION_TYPES,
 		thingName: (_kind, name) => name,
 		kindTitle: (kind) => kind,
-		hasViews: (kind) => state.viewed?.includes(kind) === true,
+		hasViews,
 		switches: state.switches ?? { things: "none" },
 		// The state as named: nothing selected, the named levels open as the address opened them.
 		state: {

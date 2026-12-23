@@ -166,6 +166,7 @@ export const messages = codingPlugin.messages({
 		pin: "Pin",
 		unpin: "Unpin",
 		open: "Open",
+		openInNewPane: "Open in new pane",
 		rename: "Rename",
 		newThing: "New…",
 		openSettings: "Open settings",

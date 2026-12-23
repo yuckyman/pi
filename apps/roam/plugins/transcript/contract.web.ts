@@ -959,9 +959,11 @@ export const SessionParts = transcriptPlugin.registry<readonly SessionPart[], re
  * marked unseen until it is first shown (the phone's strip: a dot). `pending` opens it as the area's pending tab (its
  * title in italics, as a code editor's preview tab): the next pending open takes its place, in place (no step when the
  * pending tab is the one shown), until the person keeps it (a double-click on its tab, a double tap on its chip) or it
- * is opened without `pending`. The area is the person's own on this device, so the pending tab is too.
+ * is opened without `pending`. The area is the person's own on this device, so the pending tab is too. `newPane` opens
+ * the view in a pane of its own, split off right beside the focused pane's group (beside the transcript's where the
+ * transcript is focused), kept, as the person's "Open in new pane" asks; a view open already stays where it is.
  */
-export type SideOpenOptions = { readonly focus?: boolean; readonly pending?: boolean };
+export type SideOpenOptions = { readonly focus?: boolean; readonly pending?: boolean; readonly newPane?: boolean };
 
 /**
  * What a session area offers what it shows: its key, and open a view in it, a side entry by its token at `value` (none:

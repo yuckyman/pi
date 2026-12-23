@@ -151,6 +151,43 @@ describe("the placement rule", () => {
 	});
 });
 
+describe("a view opened in a pane of its own", () => {
+	it("splits off right beside the focused group, not into the group that last took a view", () => {
+		const one = openView(FRESH_AREA, thing("plan"), FOCUSED);
+		const transcript = groupOf(one.tree, TRANSCRIPT)!.paneGroup;
+		const grid = openView(one, thing("notes"), { focus: true, focusedGroup: transcript, newPane: true });
+		assert.deepEqual(
+			groupsOf(grid.tree).map((group) => group.tabs),
+			[[TRANSCRIPT], [paneOfView(thing("notes"))], [paneOfView(thing("plan"))]],
+			"between the transcript and the group that took the last view",
+		);
+		assert.equal(groupOfView(grid, thing("notes")), grid.lastThing, "the new group took the last view");
+		const plan = groupOfView(one, thing("plan"))!;
+		const next = openView(one, thing("notes"), { focus: true, focusedGroup: plan, newPane: true });
+		assert.deepEqual(
+			groupsOf(next.tree).map((group) => group.tabs),
+			[[TRANSCRIPT], [paneOfView(thing("plan"))], [paneOfView(thing("notes"))]],
+			"right of the focused side group",
+		);
+	});
+
+	it("takes a view sharing its group out into a pane of its own beside it, kept rather than pending", () => {
+		const one = openView(FRESH_AREA, thing("plan"), FOCUSED);
+		const pending = openView(one, thing("notes"), { ...FOCUSED, tab: "pending" });
+		assert.equal(groupOf(pending.tree, paneOfView(thing("notes")))?.pending, paneOfView(thing("notes")));
+		const grid = openView(pending, thing("notes"), {
+			focus: true,
+			focusedGroup: groupOfView(one, thing("plan")),
+			newPane: true,
+			tab: "kept",
+		});
+		assert.equal(groupsOf(grid.tree).length, 3, "a pane of its own");
+		assert.deepEqual(groupOf(grid.tree, paneOfView(thing("notes")))?.tabs, [paneOfView(thing("notes"))]);
+		assert.equal(groupOf(grid.tree, paneOfView(thing("notes")))?.pending, null, "no longer pending");
+		assert.equal(groupOfView(grid, thing("plan")), groupOfView(one, thing("plan")), "the group left stays");
+	});
+});
+
 describe("a side entry placed below the transcript", () => {
 	it("opens in a group split under the transcript's, the transcript keeping 65 % of the height", () => {
 		const grid = openView(FRESH_AREA, part("terms"), BELOW);

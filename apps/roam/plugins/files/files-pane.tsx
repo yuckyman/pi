@@ -71,8 +71,8 @@ export function FilesPane({ session, conversation, route }: SidePartProps<FilesV
 	);
 }
 
-/** How a file opens in the File pane: as the area's pending tab (a tap), or kept (a double-click). */
-type FileTab = "pending" | "kept";
+/** How a file opens in the File pane: as the area's pending tab (a tap), kept (a double-click), or in a pane of its own. */
+type FileTab = "pending" | "kept" | "newPane";
 
 /** Where the pane goes: to a spot (a step), or back to its conversation's start (a step; `"refused"`: in place). */
 type Moves = {
@@ -202,7 +202,12 @@ function MachineFiles({
 	const side = useSessionSide();
 	const toFolder = useCallback((to: string) => moves.go({ machine, path: to }), [moves, machine]);
 	const toFile = useCallback(
-		(to: string, tab: FileTab) => side?.open(FilePane, { machine, path: to }, { pending: tab === "pending" }),
+		(to: string, tab: FileTab) =>
+			side?.open(
+				FilePane,
+				{ machine, path: to },
+				tab === "newPane" ? { newPane: true } : { pending: tab === "pending" },
+			),
 		[side, machine],
 	);
 	return (
@@ -359,6 +364,7 @@ function Browser({
 	);
 	const open = useCallback((entry: FileEntry) => opening(entry, "pending"), [opening]);
 	const keep = useCallback((entry: FileEntry) => opening(entry, "kept"), [opening]);
+	const newPane = useCallback((entry: FileEntry) => opening(entry, "newPane"), [opening]);
 	// Uploads only for a reader with Use on the machine: without, no picker, no drop and no "Upload here…".
 	const anywhere = reach.kind === "use";
 	const sending = useMemo(
@@ -396,6 +402,7 @@ function Browser({
 							go={onFolder}
 							home={home}
 							machine={machine}
+							onNewPane={newPane}
 							onOpen={open}
 							onRoot={setKept}
 							onStart={onStart}
@@ -413,6 +420,7 @@ function Browser({
 							machine={machine}
 							onExpanded={setExpanded}
 							onKeep={keep}
+							onNewPane={newPane}
 							onOpen={open}
 							onRoot={setKept}
 							onStart={onStart}
@@ -446,6 +454,8 @@ type SpotProps = {
 	/** None: nothing uploads here. */
 	readonly sending: Sending | undefined;
 	readonly go: (path: string) => void;
+	/** Opens an entry in a pane of its own (the tree's right-click menu). */
+	readonly onNewPane: (entry: FileEntry) => void;
 	/** Opens an entry a tap names (see the file's head). */
 	readonly onOpen: (entry: FileEntry) => void;
 	/** Tells the pane the folder shown. */
@@ -483,6 +493,7 @@ function DesktopSpot({
 	sending,
 	go,
 	onOpen,
+	onNewPane,
 	onRoot,
 	onStart,
 	kept,
@@ -517,6 +528,7 @@ function DesktopSpot({
 				machine={machine}
 				onExpanded={onExpanded}
 				onKeep={onKeep}
+				onNewPane={onNewPane}
 				onOpen={onOpen}
 				root={root}
 				sending={sending}

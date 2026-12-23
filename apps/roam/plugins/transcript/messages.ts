@@ -226,6 +226,8 @@ export const messages = transcriptPlugin.messages({
 		goInto: "Go into this folder",
 		more: "More",
 		mentioned: (label: string, what: string) => `${label} · ${what}`,
+		/** A sent mention chip's menu: opens what it names in a pane of its own. */
+		openInNewPane: "Open in new pane",
 		mentionOpens: (label: string, what: string) => `@${label}, ${what}`,
 		mentionOpensWarned: (label: string, what: string, warning: string) => `@${label}, ${what}: ${warning}`,
 		// Said after the words a type's own chip shows, which name it first: what it is.

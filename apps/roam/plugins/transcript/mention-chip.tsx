@@ -12,6 +12,8 @@ import { Button, Chip, Text, Tooltip, type TooltipHandle } from "@earendil-works
 import { checkValue, type JsonValue, type TableItem } from "@earendil-works/pi-roam/v1";
 import { type MentionTypeName, type MentionWhere, mentionPart } from "@earendil-works/pi-roam/v1/mentions";
 import {
+	ContextMenu,
+	OpenInNewIcon,
 	Popover,
 	useLinks,
 	useMessages,
@@ -225,6 +227,17 @@ function Known(
 		entry.page.look?.shows(of, ofLabel) === true ? entry.page.look.component : undefined;
 	const open = openAt(at);
 	const look = lookOf(subject, label);
+	// A sent chip of a thing, or of a side entry that gives one, opens in a pane of its own from its right-click menu.
+	const openNewPane = (() => {
+		if (side === undefined || at === undefined) return undefined;
+		if (at.kind === "side") {
+			const inNewPane = at.newPane;
+			return inNewPane === undefined ? undefined : () => inNewPane(side);
+		}
+		const { target } = at;
+		return target.kind === "thing" ? () => side.open(target.thing, { newPane: true }) : undefined;
+	})();
+	const newPaneLabel = t("openInNewPane");
 	if (open === undefined && look === undefined)
 		return (
 			// biome-ignore lint/a11y/noStaticElementInteractions: a drag source for the pointer; `@` is the keyboard's way to mention.
@@ -281,39 +294,74 @@ function Known(
 		);
 	if (look === undefined && at?.kind === "target")
 		return (
-			<a
-				aria-label={name}
-				className={styles.open}
-				data-mention-after={after}
-				data-mention-copy=""
-				data-mention-open={entry.type.name}
-				href={links.href(at.target, at.to)}
-				onDragStart={drag}
-				ref={kept}
-			>
-				{drawn}
-			</a>
+			<WithNewPaneMenu label={newPaneLabel} onNewPane={openNewPane}>
+				<a
+					aria-label={name}
+					className={styles.open}
+					data-mention-after={after}
+					data-mention-copy=""
+					data-mention-open={entry.type.name}
+					href={links.href(at.target, at.to)}
+					onDragStart={drag}
+					ref={kept}
+				>
+					{drawn}
+				</a>
+			</WithNewPaneMenu>
 		);
 	const press = (event: MouseEvent<HTMLButtonElement>) =>
 		look === undefined
 			? open?.()
 			: showLook?.({ Look: look, props: { subject, label, where, origin: event.currentTarget, open } });
 	return (
-		<button
-			aria-label={name}
-			className={styles.open}
-			data-mention-after={after}
-			data-mention-copy=""
-			data-mention-look={look === undefined ? undefined : ""}
-			data-mention-open={entry.type.name}
-			draggable
-			onClick={press}
-			onDragStart={drag}
-			ref={kept}
-			type="button"
-		>
-			{drawn}
-		</button>
+		<WithNewPaneMenu label={newPaneLabel} onNewPane={openNewPane}>
+			<button
+				aria-label={name}
+				className={styles.open}
+				data-mention-after={after}
+				data-mention-copy=""
+				data-mention-look={look === undefined ? undefined : ""}
+				data-mention-open={entry.type.name}
+				draggable
+				onClick={press}
+				onDragStart={drag}
+				ref={kept}
+				type="button"
+			>
+				{drawn}
+			</button>
+		</WithNewPaneMenu>
+	);
+}
+
+/**
+ * `children` (a sent chip's link or button) with its right-click menu, offering "Open in new pane" where `onNewPane`
+ * is given; without it, the chip as it is.
+ */
+function WithNewPaneMenu({
+	children,
+	label,
+	onNewPane,
+}: {
+	readonly children: ReactElement;
+	readonly label: string;
+	readonly onNewPane: (() => void) | undefined;
+}) {
+	const popup = usePopup();
+	if (onNewPane === undefined) return children;
+	return (
+		<ContextMenu.Root popup={popup}>
+			<ContextMenu.Trigger render={children} />
+			<ContextMenu.Portal>
+				<ContextMenu.Positioner>
+					<ContextMenu.Popup data-mention-menu="">
+						<ContextMenu.Item data-mention-new-pane="" icon={<OpenInNewIcon />} onClick={onNewPane}>
+							{label}
+						</ContextMenu.Item>
+					</ContextMenu.Popup>
+				</ContextMenu.Positioner>
+			</ContextMenu.Portal>
+		</ContextMenu.Root>
 	);
 }
 

@@ -10,6 +10,7 @@ import {
 	MyMarks,
 	type PathRow,
 	type SelectionRow,
+	type ThingId,
 	type Workspace,
 	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
@@ -37,6 +38,7 @@ import {
 } from "@earendil-works/pi-roam/v1/web";
 import { ThingPages } from "@earendil-works/pi-roam/v1/web/kit";
 import { MentionTypes } from "@earendil-works/pi-roam/v1/web/mentions";
+import type { SessionSide } from "@earendil-works/pi-roam/v1/web/transcript";
 import {
 	createContext,
 	type ReactNode,
@@ -205,6 +207,7 @@ export function useRailModel(
 	start: WorkspaceId | undefined,
 	pins: ShownPins,
 	closeDrawer: () => void,
+	side: SessionSide | undefined,
 ): RailModel {
 	const [switches, setSwitches] = useRailSwitches();
 	const selected = useSelection(start === undefined ? focus : { kind: "workspace", workspace: start });
@@ -233,6 +236,11 @@ export function useRailModel(
 	const thingPages = useRegistry(ThingPages);
 	// One function while the registry stays: the model keeps a level's things on it.
 	const hasViews = useCallback((kind: KindName) => (thingPages?.get(kind)?.value.views.length ?? 0) > 0, [thingPages]);
+	// The rail's "Open in new pane" on a thing row: in the session area showing, at a pane of its own.
+	const openInNewPane = useMemo(
+		() => (side === undefined ? undefined : (thing: ThingId) => side.open(thing, { newPane: true })),
+		[side],
+	);
 	const names = useNames();
 	const appTitle = useMessageText();
 	const links = useLinks();
@@ -260,8 +268,20 @@ export function useRailModel(
 		}, [path, root]),
 	);
 	const menus = useMemo(
-		() => railMenusOf({ root, rows, actions, apps, appTitle, links, source: FRAME_LEVELS, act }),
-		[root, rows, actions, apps, appTitle, links, act],
+		() =>
+			railMenusOf({
+				root,
+				rows,
+				actions,
+				apps,
+				appTitle,
+				links,
+				source: FRAME_LEVELS,
+				act,
+				hasViews,
+				openInNewPane,
+			}),
+		[root, rows, actions, apps, appTitle, links, act, hasViews, openInNewPane],
 	);
 	return useMemo(
 		() =>
@@ -285,6 +305,7 @@ export function useRailModel(
 				act,
 				address,
 				menus,
+				openInNewPane,
 			}),
 		[
 			root,
@@ -304,6 +325,7 @@ export function useRailModel(
 			act,
 			address,
 			menus,
+			openInNewPane,
 		],
 	);
 }

@@ -250,10 +250,10 @@ type Asked =
 
 /**
  * Opens `asked` in the area, placed from group `group` where one is named (the person's pick from its "+" menu), else
- * by the area's rule (`openView`), as the pending tab or kept: with the focus (the default) it becomes the
- * focused view (see `show`; a pending tab shown that the next one replaces, in place); without, it stays unseen until
- * shown. An entry the registry doesn't have opens nothing. A value left out keeps the view where it was, else its
- * start.
+ * by the area's rule (`openView`), as the pending tab or kept (a `newPane` open is kept, in a pane of its own): with the
+ * focus (the default) it becomes the focused view (see `show`; a pending tab shown that the next one replaces, in
+ * place); without, it stays unseen until shown. An entry the registry doesn't have opens nothing. A value left out
+ * keeps the view where it was, else its start.
  */
 function openIn(
 	latest: { current: Latest },
@@ -269,9 +269,10 @@ function openIn(
 	const piece = asked.kind === "part" && asked.value !== undefined ? entry!.pieceOf(asked.value) : last;
 	const view: AreaView = { ...start, piece };
 	const focus = options?.focus !== false;
-	const tab = options?.pending === true ? "pending" : "kept";
+	const newPane = options?.newPane === true;
+	const tab = !newPane && options?.pending === true ? "pending" : "kept";
 	const focusedGroup = groupOf(grid.tree, focused)?.paneGroup;
-	const next = openView(grid, view, { focus, focusedGroup, placement: entry?.placement, tab, group });
+	const next = openView(grid, view, { focus, focusedGroup, placement: entry?.placement, tab, group, newPane });
 	// The pending tab shown, replaced by the next pending one: in place, so Back never walks through the previews.
 	const inPlace = focusedGroup !== undefined && groupOf(next.tree, focused) === undefined;
 	if (next !== grid) {

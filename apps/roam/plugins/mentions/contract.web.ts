@@ -300,11 +300,16 @@ export type MentionChip = Static<typeof MentionChip>;
  * Where a click on a mention goes: a target, going to `to` (left out: as a link to it goes; the chip is a link,
  * `useLinks().href`); or an entry of the session's area, opened by `show` with the area's `useSessionSide()`
  * (`side.open(entry, value)`: the entry's typed token and its value; where a session shows without an area, the chip
- * opens nothing).
+ * opens nothing). A side entry's `newPane`, where it gives one, opens the same view in a pane of its own (the chip's
+ * "Open in new pane" menu); a target opens there when it is a thing.
  */
 export type OpenAt =
 	| { readonly kind: "target"; readonly target: Target; readonly to?: Destination }
-	| { readonly kind: "side"; readonly show: (side: SessionSide) => void };
+	| {
+			readonly kind: "side";
+			readonly show: (side: SessionSide) => void;
+			readonly newPane?: (side: SessionSide) => void;
+	  };
 
 /**
  * A type's group in the suggestions: people and agents first, then things here (every kind opted in with
